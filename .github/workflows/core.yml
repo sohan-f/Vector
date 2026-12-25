@@ -71,7 +71,17 @@ jobs:
               echo "::error::KEY_STORE is empty on ${{ github.ref }}. Refusing to publish an unsigned build."
               exit 1
             fi
-            echo "No signing secret on this fork; building unsigned."
+            echo "No signing secret on this fork; signing with a generated debug key."
+            keytool -genkeypair -keystore debug.keystore -storetype PKCS12 \
+              -storepass android -alias androiddebugkey -keypass android \
+              -keyalg RSA -keysize 2048 -validity 10000 \
+              -dname "CN=Android Debug,O=Android,C=US" -noprompt
+            {
+              echo "androidStorePassword=android"
+              echo "androidKeyAlias=androiddebugkey"
+              echo "androidKeyPassword=android"
+              echo "androidStoreFile=debug.keystore"
+            } >> gradle.properties
             exit 0
           fi
           # Through the environment rather than interpolated into the script: a password holding a

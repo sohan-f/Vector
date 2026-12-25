@@ -21,6 +21,10 @@ val versionNameProvider = rootProject.extra["versionNameProvider"] as Provider<S
 @Suppress("UNCHECKED_CAST")
 val versionHashProvider = rootProject.extra["versionHashProvider"] as Provider<String>
 
+// Same keystore properties as :manager, so daemon and manager sign with one key.
+val keystore = providers.gradleProperty("androidStoreFile").map { rootProject.file(it) }.orNull
+val signed = keystore?.exists() == true
+
 plugins {
   alias(libs.plugins.agp.app)
   alias(libs.plugins.ktfmt)
@@ -48,11 +52,23 @@ android {
     buildConfigField("Long", "CLI_TOKEN_LSB", "${cliToken.leastSignificantBits}L")
   }
 
+  if (signed) {
+    signingConfigs.create("apksign") {
+      storeFile = keystore
+      storePassword = providers.gradleProperty("androidStorePassword").orNull
+      keyAlias = providers.gradleProperty("androidKeyAlias").orNull
+      keyPassword = providers.gradleProperty("androidKeyPassword").orNull
+    }
+  }
+
   buildTypes {
     all { externalNativeBuild { cmake { arguments += "-DANDROID_ALLOW_UNDEFINED_SYMBOLS=true" } } }
     release {
       isMinifyEnabled = true
       proguardFiles("proguard-rules.pro")
+    }
+    configureEach {
+      signingConfig = signingConfigs.getByName(if (signed) "apksign" else "debug")
     }
   }
 
