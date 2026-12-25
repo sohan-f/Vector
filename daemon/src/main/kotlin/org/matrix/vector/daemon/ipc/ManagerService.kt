@@ -121,16 +121,18 @@ object ManagerService : IManagerService.Stub() {
     return true
   }
 
-  @Synchronized
   fun tryRegisterManagerProcess(pid: Int, uid: Int, processName: String): Boolean {
+    // isManager() can trigger the scope rebuild, so it runs outside the lock.
     if (ConfigCache.isManager(uid) && processName == BuildConfig.DEFAULT_MANAGER_PACKAGE_NAME) {
-      if (pendingManager) {
-        Log.v(TAG, "Parasitic manager registered.")
-        pendingManager = false
-      } else {
-        Log.v(TAG, "Starting user-installed manager process.")
+      synchronized(this) {
+        if (pendingManager) {
+          Log.v(TAG, "Parasitic manager registered.")
+          pendingManager = false
+        } else {
+          Log.v(TAG, "Starting user-installed manager process.")
+        }
+        managerPid = pid
       }
-      managerPid = pid
       return true
     }
     return false

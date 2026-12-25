@@ -131,6 +131,9 @@ object VectorDaemon {
     waitForSystemService(Context.USER_SERVICE)
     waitForSystemService(Context.APP_OPS_SERVICE)
 
+    // Eager rebuild; see ConfigCache.initializeCache.
+    scope.launch { ConfigCache.initializeCache() }
+
     applyNotificationWorkaround()
 
     // Read this before `sendToBridge`, which leaves the main thread at euid 1000: the config

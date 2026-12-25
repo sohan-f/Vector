@@ -65,7 +65,12 @@ object ConfigCache {
     applySqliteHelperWorkaround()
   }
 
-  private fun ensureCacheReady() {
+  /**
+   * Runs the first scope rebuild if it has not run yet. The daemon calls this eagerly on a
+   * background thread; other callers queue on [rebuildLock] behind it and then read the
+   * finished state.
+   */
+  fun initializeCache() {
     if (!state.isCacheReady && packageManager?.asBinder()?.isBinderAlive == true) {
       // The rebuild lock, not `this`: this is the one place that starts a rebuild without going
       // through the channel, so it has to queue behind a rebuild already in flight rather than
@@ -81,6 +86,8 @@ object ConfigCache {
       }
     }
   }
+
+  private fun ensureCacheReady() = initializeCache()
 
   fun updateManager(uninstalled: Boolean) {
     // Resolved and verified outside the lock, then written inside it. The verification opens the
